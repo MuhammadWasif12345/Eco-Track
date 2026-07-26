@@ -13,7 +13,7 @@ import {
   Timestamp 
 } from 'firebase/firestore';
 import { db } from '../lib/firebase';
-import { UserProfile, CollectionSchedule, MarketplaceListing } from '../types';
+import { UserProfile, CollectionSchedule, MarketplaceListing, BinReport } from '../types';
 import { i18n } from '../lib/i18n';
 import { 
   Building, 
@@ -29,6 +29,7 @@ import {
   List, 
   ShieldAlert,
   Menu,
+  AlertTriangle,
   X,
   Sun,
   Moon
@@ -47,7 +48,7 @@ export default function CollectorView({
   darkMode = false,
   onToggleDarkMode
 }: CollectorViewProps) {
-  const [activeTab, setActiveTab] = useState<'schedules' | 'market'>('schedules');
+  const [activeTab, setActiveTab] = useState<'schedules' | 'market' | 'reports'>('schedules');
   const t = i18n[profile.language || 'en'];
 
   // Schedules State
@@ -66,6 +67,9 @@ export default function CollectorView({
   const [mPhone, setMPhone] = useState('');
   const [mDesc, setMDesc] = useState('');
   const [revealedPhones, setRevealedPhones] = useState<string[]>([]);
+
+  // Bin Reports State
+  const [reports, setReports] = useState<BinReport[]>([]);
 
   // Subscriptions
   useEffect(() => {
@@ -88,9 +92,18 @@ export default function CollectorView({
       setListings(list);
     });
 
+    // 3. Load active bin reports
+    const qReports = query(collection(db, 'binReports'), orderBy('reportedAt', 'desc'));
+    const unsubReports = onSnapshot(qReports, (snap) => {
+      const list: BinReport[] = [];
+      snap.forEach(d => list.push({ reportId: d.id, ...d.data() } as BinReport));
+      setReports(list);
+    });
+
     return () => {
       unsubSched();
       unsubListings();
+      unsubReports();
     };
   }, [profile.uid]);
 
@@ -161,6 +174,13 @@ export default function CollectorView({
     await updateDoc(doc(db, 'marketplaceListings', listingId), { status: 'claimed' });
   };
 
+  const handleMarkCollected = async (reportId: string) => {
+    await updateDoc(doc(db, 'binReports', reportId), {
+      status: 'collected',
+      resolvedAt: Timestamp.now()
+    });
+  };
+
   return (
     <div className="min-h-screen bg-natural-bg flex flex-col lg:flex-row font-sans text-stone-800">
       
@@ -204,6 +224,15 @@ export default function CollectorView({
             >
               <ShoppingBag size={18} />
               Business Marketplace
+            </button>
+            <button
+              onClick={() => setActiveTab('reports')}
+              className={`w-full py-3 px-4 rounded-xl text-left text-xs font-bold transition flex items-center gap-3 cursor-pointer ${
+                activeTab === 'reports' ? 'bg-[#2d6a4f] text-white shadow' : 'text-natural-light hover:bg-[#2d6a4f]/30'
+              }`}
+            >
+              <AlertTriangle size={18} />
+              Reported Bins
             </button>
           </nav>
         </div>
@@ -557,6 +586,69 @@ export default function CollectorView({
                 </div>
               ))}
             </div>
+          </div>
+        )}
+
+        {/* REPORTS TAB */}
+        {activeTab === 'reports' && (
+          <div className="space-y-6">
+            <div className="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm flex flex-col md:flex-row justify-between md:items-center gap-4">
+              <div>
+                <h2 className="text-xl font-black text-gray-900">Reported Bins</h2>
+                <p className="text-xs text-gray-500 mt-1">View overflowing or damaged bins reported by citizens in your collection areas</p>
+              </div>
+            </div>
+
+            {reports.filter(r => r.status !== 'collected').length === 0 ? (
+              <div className="bg-white rounded-2xl p-10 border border-gray-100 text-center text-xs text-gray-400 font-semibold">
+                No active bin reports in your area.
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {reports.filter(r => r.status !== 'collected').map((rep) => (
+                  <div key={rep.reportId} className="bg-white rounded-xl border border-gray-100 p-5 shadow-sm space-y-4 flex flex-col justify-between">
+                    <div className="flex gap-4">
+                      <img 
+                        src={rep.imageUrl} 
+                        alt="Reported Bin" 
+                        referrerPolicy="no-referrer"
+                        className="w-20 h-20 rounded-xl object-cover bg-gray-50 shrink-0 border border-gray-100" 
+                      />
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-1.5 mb-1.5">
+                          <span className="text-[10px] font-black uppercase tracking-wider bg-rose-50 text-rose-700 px-2 py-0.5 rounded">
+                            {rep.severity}
+                          </span>
+                        </div>
+                        <h4 className="text-sm font-extrabold text-gray-900 truncate">
+                          {rep.area || rep.address}
+                        </h4>
+                        <p className="text-[10px] text-gray-500 font-semibold mt-1 truncate">
+                          Reported by {rep.reporterName || 'Citizen'}
+                        </p>
+                        {rep.notes && (
+                          <p className="text-xs text-gray-600 mt-2 bg-gray-50 p-2 rounded-lg border border-gray-100 line-clamp-2">
+                            "{rep.notes}"
+                          </p>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between border-t border-gray-100 pt-3">
+                      <span className="text-[10px] font-bold text-gray-400">
+                        {rep.reportedAt?.toDate ? rep.reportedAt.toDate().toLocaleDateString() : 'Recently'}
+                      </span>
+                      <button
+                        onClick={() => handleMarkCollected(rep.reportId)}
+                        className="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-xs font-bold transition shadow"
+                      >
+                        Mark as Collected
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         )}
 

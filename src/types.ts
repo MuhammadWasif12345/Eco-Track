@@ -46,6 +46,8 @@ export interface BinReport {
   latitude: number;
   longitude: number;
   address: string;
+  area?: string;
+  notes?: string;
   status: 'reported' | 'acknowledged' | 'collected' | 'invalid';
   severity: 'full' | 'overflowing' | 'damaged' | 'illegal-dumping';
   reportedAt: any;

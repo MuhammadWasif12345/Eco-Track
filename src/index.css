@@ -16,10 +16,10 @@
 /* High-contrast dark mode optimized for night-time waste reporting and collection */
 .dark {
   --natural-dark: #000000;          /* Pure black backdrops for extreme night contrast */
-  --natural-medium: #0d1527;        /* High-contrast deep slate navy */
-  --natural-light: #39ff14;         /* Neon green for high-visibility action cues and badges */
-  --natural-pale: #1e293b;          /* Dark charcoal grey */
-  --natural-bg: #090d16;            /* Pitch night background */
+  --natural-medium: #1e293b;        /* Soft slate instead of dark navy */
+  --natural-light: #4ade80;         /* Soft emerald green for badges and highlights */
+  --natural-pale: #e2e8f0;          /* Pale light-slate for text contrast */
+  --natural-bg: #0f172a;            /* Deep slate background */
   --natural-map: #020617;           /* Slate black map contrast */
   --natural-deep: #000000;
   --natural-straw: #ffff00;         /* High-visibility pure warning yellow */
@@ -140,7 +140,7 @@ body {
 
 /* Specific elements using text-natural-dark when selected or highlighted */
 .dark .text-natural-dark {
-  color: #39ff14 !important; /* Map to high-visibility neon green */
+  color: #4ade80 !important; /* Map to high-visibility soft emerald green */
 }
 
 /* Keep active icons and text highly distinct */

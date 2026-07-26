@@ -252,7 +252,7 @@ export default function AdminView({
             <button
               onClick={onToggleDarkMode}
               title="Toggle High Contrast Night Mode"
-              className="w-full py-3 border border-[#2d6a4f] hover:bg-[#2d6a4f]/30 text-natural-light hover:text-white rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full py-3 border border-natural-medium hover:bg-natural-medium/30 text-natural-light hover:text-white rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer"
             >
               {darkMode ? (
                 <>
@@ -269,7 +269,7 @@ export default function AdminView({
           )}
           <button
             onClick={onSignOut}
-            className="w-full py-3 border border-[#2d6a4f] hover:bg-[#2d6a4f]/30 text-natural-light hover:text-white rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer"
+            className="w-full py-3 border border-natural-medium hover:bg-natural-medium/30 text-natural-light hover:text-white rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer"
           >
             <LogOut size={16} />
             Sign Out Portal

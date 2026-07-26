@@ -11,6 +11,7 @@ import rewardRoutes from './server/routes/rewardRoutes';
 import userRoutes from './server/routes/userRoutes';
 import docRoutes from './server/routes/docRoutes';
 import monitoringRoutes from './server/routes/monitoringRoutes';
+import logRoutes from './server/routes/logRoutes';
 
 import { requestLogger } from './server/middlewares/requestLogger';
 import { errorHandler } from './server/middlewares/errorHandler';
@@ -18,6 +19,15 @@ import { configureHelmet, configureCors, apiRateLimiter } from './server/middlew
 import { Logger } from './server/utils/logger';
 
 dotenv.config();
+
+process.on('uncaughtException', (err) => {
+  Logger.error('Process', 'Uncaught Exception', err);
+  setTimeout(() => process.exit(1), 1000); // graceful wait for Winston
+});
+
+process.on('unhandledRejection', (reason, promise) => {
+  Logger.error('Process', 'Unhandled Rejection at promise', { reason, promise });
+});
 
 const app = express();
 const PORT = 3000;
@@ -52,6 +62,7 @@ app.use('/api', rewardRoutes);
 app.use('/api', userRoutes);
 app.use('/api', aiRoutes);
 app.use('/api', docRoutes);
+app.use('/api/logs', logRoutes);
 
 // 8. Mount Centralized Global Error Handler (MUST be registered after routes)
 app.use(errorHandler);

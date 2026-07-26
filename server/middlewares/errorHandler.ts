@@ -22,18 +22,21 @@ export function errorHandler(
     statusCode = err.statusCode;
     message = err.message;
     details = err.details;
-    Logger.warn(context, `${err.constructor.name}: ${message}`, details);
+    Logger.warn(context, `${err.constructor.name}: ${message}`, { ...details, statusCode, method: req.method, path: req.path });
   } else if (err instanceof ZodError) {
     statusCode = 400;
     message = 'Validation failed';
     details = err.issues;
-    Logger.warn(context, `ZodValidationError: ${message}`, details);
+    Logger.warn(context, `ZodValidationError: ${message}`, { issues: details, statusCode, method: req.method, path: req.path });
   } else {
     statusCode = err.status || err.statusCode || 500;
     message = err.message || 'An unexpected error occurred';
     Logger.error(context, `UnhandledException: ${message}`, {
       stack: err.stack,
-      originalError: err
+      originalError: err,
+      statusCode,
+      method: req.method,
+      path: req.path
     });
   }
 

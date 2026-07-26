@@ -1,6 +1,7 @@
 import axios from 'axios';
 import FormData from 'form-data';
 import { PythonDetectionResponse } from '../types/aiTypes';
+import { requestContext } from '../utils/logger';
 
 export class PythonAIService {
     private readonly aiServiceUrl: string;
@@ -17,9 +18,13 @@ export class PythonAIService {
                 contentType: mimetype
             });
 
+            const store = requestContext.getStore();
+            const requestId = store?.requestId || '';
+
             const response = await axios.post<PythonDetectionResponse>(this.aiServiceUrl, formData, {
                 headers: {
-                    ...formData.getHeaders()
+                    ...formData.getHeaders(),
+                    'x-request-id': requestId
                 }
             });
 

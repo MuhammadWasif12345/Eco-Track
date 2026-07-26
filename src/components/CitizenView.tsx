@@ -667,6 +667,7 @@ export default function CitizenView({
   // ==========================================
   const [reportImage, setReportImage] = useState<string | null>(null);
   const [reportSeverity, setReportSeverity] = useState<'full' | 'overflowing' | 'damaged' | 'illegal-dumping'>('overflowing');
+  const [reportArea, setReportArea] = useState('Latifabad No. 7');
   const [reportNotes, setReportNotes] = useState('');
   const [gpsLoading, setGpsLoading] = useState(false);
   const [submittingReport, setSubmittingReport] = useState(false);
@@ -699,8 +700,38 @@ export default function CitizenView({
       if (resolved) return;
       resolved = true;
       console.warn(`Geolocation fallback triggered: ${reason}. Seeding Hyderabad coordinates.`);
-      const lat = 25.3960 + (Math.random() - 0.5) * 0.05;
-      const lng = 68.3578 + (Math.random() - 0.5) * 0.05;
+      const areaCoordinates: Record<string, { lat: number, lng: number }> = {
+        'Latifabad No. 1': { lat: 25.370, lng: 68.360 },
+        'Latifabad No. 2': { lat: 25.368, lng: 68.362 },
+        'Latifabad No. 3': { lat: 25.366, lng: 68.365 },
+        'Latifabad No. 4': { lat: 25.364, lng: 68.367 },
+        'Latifabad No. 5': { lat: 25.362, lng: 68.369 },
+        'Latifabad No. 6': { lat: 25.358, lng: 68.365 },
+        'Latifabad No. 7': { lat: 25.365, lng: 68.375 },
+        'Latifabad No. 8': { lat: 25.370, lng: 68.380 },
+        'Latifabad No. 9': { lat: 25.375, lng: 68.385 },
+        'Latifabad No. 10': { lat: 25.378, lng: 68.388 },
+        'Latifabad No. 11': { lat: 25.380, lng: 68.390 },
+        'Latifabad No. 12': { lat: 25.385, lng: 68.395 },
+        'Qasimabad Phase 1': { lat: 25.405, lng: 68.338 },
+        'Qasimabad Phase 2': { lat: 25.410, lng: 68.335 },
+        'Saddar Cantt': { lat: 25.392, lng: 68.362 },
+        'Hirabad': { lat: 25.402, lng: 68.378 },
+        'Gari Khata': { lat: 25.388, lng: 68.372 },
+        'Hussainabad': { lat: 25.380, lng: 68.350 },
+        'Phuleli': { lat: 25.405, lng: 68.385 },
+        'Paretabad': { lat: 25.410, lng: 68.390 },
+        'City Gate': { lat: 25.390, lng: 68.380 },
+        'Defence (DHA Hyderabad)': { lat: 25.340, lng: 68.330 },
+        'Gulistan-e-Sajjad': { lat: 25.400, lng: 68.320 },
+        'Tando Wali Muhammad': { lat: 25.395, lng: 68.370 }
+      };
+      
+      const baseCoords = areaCoordinates[reportArea] || { lat: 25.3960, lng: 68.3578 };
+      
+      // Add a tiny random offset (about 100 meters) so pins in the same area don't overlap perfectly
+      const lat = baseCoords.lat + (Math.random() - 0.5) * 0.002;
+      const lng = baseCoords.lng + (Math.random() - 0.5) * 0.002;
       await createBinReport(lat, lng);
     };
 
@@ -762,8 +793,10 @@ export default function CitizenView({
         latitude: lat,
         longitude: lng,
         address: `${profile.address || 'Sindh Area'}, ${profile.city || 'Hyderabad'}`,
+        area: reportArea,
         status: 'reported',
         severity: reportSeverity,
+        notes: reportNotes,
         reportedAt: Timestamp.now(),
         resolvedAt: null,
         upvotes: 0,
@@ -1324,6 +1357,41 @@ export default function CitizenView({
                         </button>
                       ))}
                     </div>
+                  </div>
+
+                  {/* Area / Location Dropdown */}
+                  <div className="space-y-1">
+                    <label className="text-xs font-semibold text-gray-600 block">Select Location / Area</label>
+                    <select
+                      value={reportArea}
+                      onChange={(e) => setReportArea(e.target.value)}
+                      className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-xs outline-none bg-white focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition font-semibold"
+                    >
+                      <option value="Latifabad No. 1">Latifabad No. 1</option>
+                      <option value="Latifabad No. 2">Latifabad No. 2</option>
+                      <option value="Latifabad No. 3">Latifabad No. 3</option>
+                      <option value="Latifabad No. 4">Latifabad No. 4</option>
+                      <option value="Latifabad No. 5">Latifabad No. 5</option>
+                      <option value="Latifabad No. 6">Latifabad No. 6</option>
+                      <option value="Latifabad No. 7">Latifabad No. 7</option>
+                      <option value="Latifabad No. 8">Latifabad No. 8</option>
+                      <option value="Latifabad No. 9">Latifabad No. 9</option>
+                      <option value="Latifabad No. 10">Latifabad No. 10</option>
+                      <option value="Latifabad No. 11">Latifabad No. 11</option>
+                      <option value="Latifabad No. 12">Latifabad No. 12</option>
+                      <option value="Qasimabad Phase 1">Qasimabad Phase 1</option>
+                      <option value="Qasimabad Phase 2">Qasimabad Phase 2</option>
+                      <option value="Saddar Cantt">Saddar Cantt</option>
+                      <option value="Hirabad">Hirabad</option>
+                      <option value="Gari Khata">Gari Khata</option>
+                      <option value="Hussainabad">Hussainabad</option>
+                      <option value="Phuleli">Phuleli</option>
+                      <option value="Paretabad">Paretabad</option>
+                      <option value="City Gate">City Gate</option>
+                      <option value="Defence (DHA Hyderabad)">Defence (DHA Hyderabad)</option>
+                      <option value="Gulistan-e-Sajjad">Gulistan-e-Sajjad</option>
+                      <option value="Tando Wali Muhammad">Tando Wali Muhammad</option>
+                    </select>
                   </div>
 
                   {/* Optional notes */}

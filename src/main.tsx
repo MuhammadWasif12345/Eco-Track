@@ -2,8 +2,22 @@ import {StrictMode} from 'react';
 import {createRoot} from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';
+import { ErrorBoundary } from './components/ErrorBoundary.tsx';
+import { reportError } from './utils/crashReporter.ts';
 
 if (typeof window !== 'undefined') {
+  // Global Fetch Interceptor for Correlation IDs
+  const originalFetch = window.fetch;
+  window.fetch = async (input, init) => {
+    const reqInit = init || {};
+    const headers = new Headers(reqInit.headers || {});
+    if (!headers.has('x-request-id')) {
+      headers.set('x-request-id', crypto.randomUUID());
+    }
+    reqInit.headers = headers;
+    return originalFetch(input, reqInit);
+  };
+
   // Suppress benign Vite HMR websocket connection errors & unhandled rejections from polluting UI badges
   window.addEventListener('unhandledrejection', (event) => {
     const reason = event.reason;
@@ -16,6 +30,9 @@ if (typeof window !== 'undefined') {
       event.preventDefault();
       event.stopPropagation();
       console.log('[EcoTrack Debug - Suppressed benign HMR/Websocket error]:', reasonStr);
+    } else {
+      // It's a real unhandled rejection, report it
+      reportError(reason instanceof Error ? reason : new Error(reasonStr), 'window.unhandledrejection');
     }
   });
 
@@ -29,6 +46,9 @@ if (typeof window !== 'undefined') {
       event.preventDefault();
       event.stopPropagation();
       console.log('[EcoTrack Debug - Suppressed benign HMR/Websocket error]:', msg);
+    } else {
+      // Report actual window errors
+      reportError(event.error || new Error(msg), 'window.error');
     }
   });
 
@@ -51,9 +71,11 @@ import {AuthProvider} from './contexts/AuthContext.tsx';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <AuthProvider>
-      <App />
-    </AuthProvider>
+    <ErrorBoundary>
+      <AuthProvider>
+        <App />
+      </AuthProvider>
+    </ErrorBoundary>
   </StrictMode>,
 );
 

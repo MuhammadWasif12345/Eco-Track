@@ -253,8 +253,9 @@ export class AIService {
     const base64Data = imageBase64.replace(/^data:image\/\w+;base64,/, '');
 
     const classificationPrompt = `You are a waste sorting expert for a Pakistani municipal recycling program.
-Analyze the attached image of a single item of trash.
-Classify it into exactly one of these categories:
+Analyze the attached image.
+First, determine if the image is actually waste. If it is a living being (human, pet, animal) or a clearly valuable/functioning non-waste item (like a working watch, wallet, keys), you MUST classify it as "non-waste" and set the binColor to "None". For humans, you can playfully say something like "This is a human, not waste! Do not dispose."
+If it IS waste, classify it into exactly one of these categories:
 recyclable-paper, recyclable-plastic, recyclable-glass, recyclable-metal,
 organic, e-waste, hazardous, landfill.
 Also state which colored bin it belongs in, using this mapping:
@@ -272,77 +273,34 @@ Respond ONLY with strict JSON in this exact shape, no markdown fences, no extra 
     let responseText = '';
     let classificationSource = '';
 
-    // 1. Try Groq (Llama 3.2 Vision) if Key is present
-    if (groqApiKey) {
+    // Use Gemini for image classification since Groq has decommissioned vision models.
+    if (ai) {
       try {
-        console.log('[Groq] Classifying waste using llama-3.2-11b-vision-preview...');
-        const groqResponse = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${groqApiKey}`
-          },
-          body: JSON.stringify({
-            model: 'llama-3.2-11b-vision-preview',
-            messages: [
-              {
-                role: 'user',
-                content: [
-                  { type: 'text', text: classificationPrompt },
-                  {
-                    type: 'image_url',
-                    image_url: {
-                      url: `data:${mimeType || 'image/jpeg'};base64,${base64Data}`
-                    }
+        console.log('AI', 'Classifying waste using Gemini 3.5 Flash...');
+        const response = await ai.models.generateContent({
+          model: 'gemini-3.5-flash',
+          contents: [
+            {
+              role: 'user',
+              parts: [
+                {
+                  inlineData: {
+                    data: base64Data,
+                    mimeType: mimeType || 'image/jpeg'
                   }
-                ]
-              }
-            ],
-            response_format: { type: 'json_object' },
-            temperature: 0.1
-          })
+                },
+                { text: classificationPrompt }
+              ]
+            }
+          ]
         });
-
-        if (groqResponse.ok) {
-          const data = await groqResponse.json() as any;
-          responseText = data.choices?.[0]?.message?.content || '';
-          classificationSource = 'Groq';
-          console.log('Groq raw classification response:', responseText);
-        } else {
-          const errText = await groqResponse.text();
-          console.warn(`[Groq Error] Status ${groqResponse.status} - ${errText}. Falling back to Gemini...`);
-        }
-      } catch (groqErr: any) {
-        console.warn('[Groq Classification Error] Failed to run Groq, falling back to Gemini:', groqErr.message || groqErr);
+        responseText = response.text || '';
+        classificationSource = 'Gemini';
+      } catch (geminiErr: any) {
+        console.warn('AI', '[Gemini Classification Error] Failed, falling back to Grok AI Local classification:', geminiErr.message || geminiErr);
       }
-    }
-
-    // 2. Fallback to Gemini if Groq is not configured or failed
-    if (!classificationSource) {
-      if (ai) {
-        try {
-          console.log('[Gemini] Classifying waste using gemini-3.5-flash...');
-          const response = await ai.models.generateContent({
-            model: 'gemini-3.5-flash',
-            contents: [
-              {
-                inlineData: {
-                  data: base64Data,
-                  mimeType: mimeType || 'image/jpeg'
-                }
-              },
-              classificationPrompt
-            ]
-          });
-          responseText = response.text || '';
-          classificationSource = 'Gemini';
-          console.log('Gemini raw classification response:', responseText);
-        } catch (geminiErr: any) {
-          console.warn('[Gemini Classification Error] Failed, falling back to Grok AI Local classification:', geminiErr.message || geminiErr);
-        }
-      } else {
-        console.warn('Gemini client not initialized, falling back to Grok AI Local...');
-      }
+    } else {
+      console.warn('AI', 'Gemini client not initialized, falling back to Grok AI Local...');
     }
 
     if (classificationSource && responseText) {

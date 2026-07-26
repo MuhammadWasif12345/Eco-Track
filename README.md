@@ -297,10 +297,18 @@ Configure the following parameters in a `.env` file at the root of the project t
 NODE_ENV=development
 PORT=3000
 
+# Firebase Authentication (Required for Login)
+VITE_FIREBASE_API_KEY="AIzaSy...your_firebase_api_key_here..."
+
 # AI Services
 GEMINI_API_KEY=AIzaSy...      # Key for Google Gemini 3.5-Flash
 GROQ_API_KEY=gsk_...         # (Optional) Primaries to Groq Llama Vision / Chat
 ```
+
+> **🔑 How to get your Firebase API Key:**
+> 1. Go to [Firebase Console](https://console.firebase.google.com/) and create a project.
+> 2. Enable **Authentication** (Google Sign-In).
+> 3. Go to Project Settings ⚙️ > Web App and copy the `apiKey`.
 
 ---
 
